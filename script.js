@@ -19,7 +19,7 @@
   let strokes = [], currentStroke = null, bubbles = [];
   let lastMove = 0, gateFlash = 0, impactTimer = 0, failureReason = "";
   let warningReason = "", warningKind = "", warningTimer = 0;
-  let transitionTarget = null, transitionEnd = 0, currentVector = { x: 0, y: 0 };
+  let transitionTarget = null, transitionEnd = 0, autoAdvanceAt = 0, currentVector = { x: 0, y: 0 };
   let audioContext = null;
 
   const star = [];
@@ -113,17 +113,22 @@
     if (levelComplete || failureReason) return;
     levelComplete = true; running = false; currentStroke = null;
     warningReason = ""; warningKind = ""; warningTimer = 0;
-    if (level === 1) wonOne = true;
+    if (level === 1) {
+      wonOne = true;
+      autoAdvanceAt = performance.now() + 2200;
+    }
     playSound("win");
   }
   function resetLevel() {
     running = false; levelComplete = false; failureReason = "";
+    autoAdvanceAt = 0;
     warningReason = ""; warningKind = ""; warningTimer = 0;
     pointerDown = false; keyDrawing = false; currentStroke = null;
     handle = { ...miniCenter }; strokes = []; noise = 0; alarm = 0; impactTimer = 0;
   }
   function transitionTo(nextLevel) {
     if (transitionTarget !== null || (nextLevel === 2 && !wonOne) || nextLevel === level) return;
+    autoAdvanceAt = 0;
     transitionTarget = nextLevel;
     transitionEnd = performance.now() + 340;
     running = false; currentStroke = null;
@@ -372,7 +377,7 @@
     const pct = Math.round(accuracy() * 100);
     $("progressText").textContent = failureReason ? failureReason :
       warningReason ? `${warningReason} · ${Math.ceil(warningTimer)}s to recover` :
-      levelComplete ? (level === 1 ? "Level complete · The Narrows unlocked" : "The reef is restored · Level complete") :
+      levelComplete ? (level === 1 ? "Level complete · The Narrows loading…" : "The reef is restored · Level complete") :
       running ? `Level ${String(level).padStart(2, "0")} · Wall coverage ${pct}%${level === 2 ? ` · Sentry ${alarm > 0 ? "alert" : "clear"} · Noise ${Math.round(noise)}%` : ""}` :
       "Trace the blueprint to wake the reef";
     $("scaleDown").disabled = scaleIndex === 0;
@@ -417,8 +422,8 @@
       text("✦", 720, 302, 34, "#e6ff99", 700, "center");
       text("A light returns to the reef", 720, 354, 28, "#e8ffff", 700, "center");
       text("The Lumen Star is whole. A new passage is open.", 720, 389, 14, "#a5cbd3", 500, "center");
-      text("Choose Level 02 · The Narrows to continue", 720, 445, 12, "#c4a6ff", 650, "center");
-      text("Press the level button above when you are ready", 720, 478, 11, "#85aab7", 500, "center");
+      text("Level 02 · The Narrows begins shortly", 720, 445, 12, "#c4a6ff", 650, "center");
+      text("Choose it above to continue right away", 720, 478, 11, "#85aab7", 500, "center");
     } else if (levelComplete && level === 2) {
       ctx.fillStyle = "rgba(4,17,28,.76)"; ctx.fillRect(0, 0, W, H);
       roundRect(390, 236, 660, 300, 22); ctx.fillStyle = "rgba(9,42,56,.97)"; ctx.fill();
@@ -444,6 +449,9 @@
       level = transitionTarget; transitionTarget = null;
       stage.classList.remove("transitioning");
       resetLevel();
+    }
+    if (autoAdvanceAt && performance.now() >= autoAdvanceAt && transitionTarget === null && levelComplete && level === 1) {
+      transitionTo(2);
     }
     currentVector = level === 2 ? currentAt(handle) : { x: 0, y: 0 };
     if (level === 2 && running && (pointerDown || keyDrawing) && !failureReason) {
@@ -590,6 +598,7 @@
   });
   $("clearButton").addEventListener("click", () => {
     strokes = []; currentStroke = null; handle = { ...miniCenter }; running = false;
+    autoAdvanceAt = 0;
     pointerDown = false; keyDrawing = false; noise = 0; alarm = 0;
     failureReason = ""; warningReason = ""; warningKind = ""; warningTimer = 0; levelComplete = false;
   });
