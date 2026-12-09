@@ -206,7 +206,7 @@
     // Blueprint axis
     ctx.setLineDash([3, 7]); ctx.strokeStyle = "rgba(167,151,216,.27)";
     ctx.beginPath(); ctx.moveTo(miniCenter.x, 160); ctx.lineTo(miniCenter.x, 520); ctx.moveTo(75, miniCenter.y); ctx.lineTo(406, miniCenter.y); ctx.stroke(); ctx.setLineDash([]);
-    path(star); ctx.lineWidth = 2.2; ctx.strokeStyle = "#b58cff"; glow("#9869ff", 14); ctx.stroke(); noGlow();
+    path(star); ctx.lineWidth = 2.2; ctx.strokeStyle = "#ffffff"; glow("#e6f4ff", 14); ctx.stroke(); noGlow();
     const first = star[0];
     ctx.beginPath(); ctx.arc(first.x, first.y, 5, 0, Math.PI * 2); ctx.fillStyle = "#e4ff83"; glow("#e4ff83", 12); ctx.fill(); noGlow();
     text("START", first.x + 12, first.y - 7, 9, "#e4ff83", 700);
@@ -253,11 +253,11 @@
     for (let y = wall.y + 52; y < wall.y + wall.h; y += 28) { ctx.beginPath(); ctx.moveTo(wall.x, y); ctx.lineTo(wall.x + wall.w, y); ctx.stroke(); }
     // Expected outline, intentionally faint until traced
     const expected = star.map(wallPoint);
-    path(expected); ctx.setLineDash([5, 8]); ctx.strokeStyle = "rgba(188,156,255,.47)"; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+    path(expected); ctx.setLineDash([5, 8]); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
     for (const stroke of strokes) {
       if (stroke.length < 2) continue;
-      path(stroke); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = "#b58cff"; ctx.lineWidth = 3.2;
-      glow("#9869ff", 13); ctx.stroke(); noGlow();
+      path(stroke); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3.2;
+      glow("#e6f4ff", 13); ctx.stroke(); noGlow();
     }
     // Output linkage stylus and tip
     const output = wallPoint(handle);
