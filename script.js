@@ -167,7 +167,7 @@
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 54, 0); ctx.lineTo(x + 190, 560); ctx.lineTo(x + 105, 560); ctx.closePath(); ctx.fill();
     }
     ctx.restore();
-    const flockX = (elapsed * .03) % (W + 120) - 60;
+    const flockX = (elapsed * .03 + 360) % (W + 120) - 60;
     for (let i = 0; i < 4; i++) {
       drawBird(flockX - i * 31, 17 + (i % 2) * 5, .72, i);
     }
