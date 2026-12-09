@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#061a2a">
+  <title>Coral Pantograph — The Luminous Reef</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">⌁</div>
+        <div>
+          <h1>Coral Pantograph</h1>
+          <div class="subtitle">The Luminous Reef · <span id="levelLabel">01 / Quiet waters</span></div>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="status"><i class="status-dot"></i>Reef systems online</span>
+        <button class="level-chip active" id="levelOne">01 &nbsp; Stillwater</button>
+        <button class="level-chip" id="levelTwo" disabled>02 &nbsp; The Narrows</button>
+      </div>
+    </header>
+    <section class="stage-wrap" aria-label="Underwater pantograph tracing game">
+      <canvas id="reef" aria-label="Move the blue control node along the blueprint to trace its enlarged shape on the wall"></canvas>
+    </section>
+    <nav class="toolbar" aria-label="Tracing controls">
+      <button class="primary" id="startButton">Begin tracing</button>
+      <button id="clearButton">Clear wall</button>
+      <button id="scaleDown" aria-label="Reduce pantograph scale">Scale −</button>
+      <span class="scale-readout">Magnification <strong id="scaleValue">2.6×</strong></span>
+      <button id="scaleUp" aria-label="Enlarge pantograph scale">Scale +</button>
+      <span class="toolbar-spacer"></span>
+      <span id="progressText" class="scale-readout">Trace the blueprint to wake the reef</span>
+    </nav>
+    <div class="help">
+      <span><strong>Mouse:</strong> drag the blue node around the miniature blueprint to guide the stylus.</span>
+      <span><strong>Keyboard:</strong> hold <kbd>Space</kbd> + use <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> to draw.</span>
+    </div>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const canvas = document.getElementById("reef");
+      const ctx = canvas.getContext("2d");
+      const $ = id => document.getElementById(id);
+      const W = 1440, H = 780;
+      const miniCenter = { x: 265, y: 380 };
+      const wallCenter = { x: 1000, y: 395 };
+      const wall = { x: 620, y: 145, w: 755, h: 495 };
+      const scales = [2.2, 2.6, 3.0];
+      let scaleIndex = 1, level = 1, running = false, wonOne = false;
+      let pointerDown = false, keyDrawing = false, noise = 0, alarm = 0, elapsed = 0;
+      let handle = { x: miniCenter.x, y: miniCenter.y };
+      let strokes = [], currentStroke = null, bubbles = [];
+      let lastMove = 0, gateFlash = 0;
+
+      const star = [];
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5;
+        const r = i % 2 === 0 ? 93 : 43;
+        star.push({ x: miniCenter.x + Math.cos(a) * r, y: miniCenter.y + Math.sin(a) * r });
+      }
+      star.push({ ...star[0] });
+      for (let i = 0; i < 34; i++) {
+        bubbles.push({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 3, speed: 9 + Math.random() * 19, phase: Math.random() * 8 });
+      }
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      function wallPoint(p) {
+        const s = scales[scaleIndex];
+        return { x: wallCenter.x + (p.x - miniCenter.x) * s, y: wallCenter.y + (p.y - miniCenter.y) * s };
+      }
+      function path(points, close = false) {
+        ctx.beginPath();
+        points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+        if (close) ctx.closePath();
+      }
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+      }
+      function text(str, x, y, size, color, weight = 500, align = "left") {
+        ctx.font = `${weight} ${size}px Inter, ui-sans-serif, system-ui, sans-serif`;
+        ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(str, x, y);
+      }
+      function glow(color, blur) { ctx.shadowColor = color; ctx.shadowBlur = blur; }
+      function noGlow() { ctx.shadowBlur = 0; }
+
+      function background(dt) {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, "#092539"); grad.addColorStop(.58, "#062034"); grad.addColorStop(1, "#071927");
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+        const light = ctx.createRadialGradient(885, 12, 12, 850, 130, 780);
+        light.addColorStop(0, "rgba(57,185,196,.13)"); light.addColorStop(1, "rgba(17,70,95,0)");
+        ctx.fillStyle = light; ctx.fillRect(0, 0, W, H);
+        ctx.save();
+        for (const b of bubbles) {
+          b.y -= b.speed * dt;
+          if (b.y < -10) { b.y = H + 10; b.x = Math.random() * W; }
+          ctx.beginPath(); ctx.arc(b.x + Math.sin(elapsed / 1100 + b.phase) * 7, b.y, b.r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(155,235,236,.18)"; ctx.fill();
+        }
+        ctx.restore();
+        // Distant kelp silhouettes
+        for (let i = 0; i < 8; i++) {
+          const x = 25 + i * 195, sway = Math.sin(elapsed / 900 + i) * 19;
+          ctx.strokeStyle = "rgba(24,104,104,.28)"; ctx.lineWidth = 8; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(x, H); ctx.bezierCurveTo(x + sway, 645, x - sway, 595, x + sway * .55, 550); ctx.stroke();
+          for (let j = 0; j < 3; j++) {
+            const yy = 670 - j * 38;
+            ctx.beginPath(); ctx.ellipse(x + sway * (1 - j * .1) + (j % 2 ? 17 : -17), yy, 18, 5, j % 2 ? .55 : -.55, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(28,125,119,.22)"; ctx.fill();
+          }
+        }
+        // Reef floor
+        ctx.fillStyle = "rgba(8,42,52,.8)";
+        ctx.beginPath(); ctx.moveTo(0, 735);
+        for (let x = 0; x <= W; x += 70) ctx.quadraticCurveTo(x + 35, 712 + Math.sin(x) * 5, x + 70, 735);
+        ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+        drawCoral(80, 715, .85, "#35c4ad"); drawCoral(1375, 720, .95, "#5886ce");
+        drawCoral(545, 730, .56, "#b369bb"); drawCoral(1175, 725, .66, "#d08b6c");
+      }
+      function drawCoral(x, y, s, color) {
+        ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = "round";
+        ctx.strokeStyle = color; ctx.lineWidth = 8; glow(color, 13);
+        const branches = [[0,0,-12,-30,-7,-52], [0,-15,14,-35,10,-53], [-4,-25,-22,-39,-23,-58], [8,-28,28,-42,27,-59]];
+        branches.forEach(b => { ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.bezierCurveTo(b[2], b[3], b[4], b[5], b[4], b[5] - 5); ctx.stroke(); });
+        noGlow(); ctx.restore();
+      }
+
+      function panel(x, y, w, h, title, tag) {
+        roundRect(x, y, w, h, 15); ctx.fillStyle = "rgba(6,25,40,.76)"; ctx.fill();
+        ctx.strokeStyle = "rgba(121,205,220,.2)"; ctx.lineWidth = 1; ctx.stroke();
+        text(title, x + 18, y + 27, 11, "#8fb9c6", 700);
+        text(tag, x + w - 17, y + 27, 10, "#5e8e9b", 600, "right");
+      }
+      function drawBlueprint() {
+        panel(38, 38, 404, 595, "FIELD BLUEPRINT", "01 · REFERENCE");
+        text("Lumen star", 58, 95, 23, "#e4fbff", 650);
+        text("Follow the outline with the control node.", 58, 117, 12, "#8fb1bf");
+        // Blueprint grid
+        ctx.save(); ctx.beginPath(); ctx.rect(57, 141, 366, 402); ctx.clip();
+        ctx.strokeStyle = "rgba(115,194,207,.075)"; ctx.lineWidth = 1;
+        for (let x = 65; x <= 420; x += 24) { ctx.beginPath(); ctx.moveTo(x, 141); ctx.lineTo(x, 543); ctx.stroke(); }
+        for (let y = 148; y <= 543; y += 24) { ctx.beginPath(); ctx.moveTo(57, y); ctx.lineTo(423, y); ctx.stroke(); }
+        ctx.restore();
+        // Blueprint axis
+        ctx.setLineDash([3, 7]); ctx.strokeStyle = "rgba(112,177,193,.24)";
+        ctx.beginPath(); ctx.moveTo(miniCenter.x, 160); ctx.lineTo(miniCenter.x, 520); ctx.moveTo(75, miniCenter.y); ctx.lineTo(406, miniCenter.y); ctx.stroke(); ctx.setLineDash([]);
+        path(star); ctx.lineWidth = 2.2; ctx.strokeStyle = "#5ef4db"; glow("#36eed7", 12); ctx.stroke(); noGlow();
+        const first = star[0];
+        ctx.beginPath(); ctx.arc(first.x, first.y, 5, 0, Math.PI * 2); ctx.fillStyle = "#e4ff83"; glow("#e4ff83", 12); ctx.fill(); noGlow();
+        text("START", first.x + 12, first.y - 7, 9, "#e4ff83", 700);
+        // Moving handle
+        ctx.beginPath(); ctx.arc(handle.x, handle.y, 17, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(80,154,255,.17)"; ctx.fill(); ctx.strokeStyle = "#86baff"; ctx.lineWidth = 2; glow("#6ea8ff", 14); ctx.stroke(); noGlow();
+        ctx.beginPath(); ctx.arc(handle.x, handle.y, 5, 0, Math.PI * 2); ctx.fillStyle = "#a9d2ff"; ctx.fill();
+        text("CONTROL NODE", 58, 576, 10, "#7fa7b4", 700);
+        text("Move me around the outline", 58, 597, 12, "#b5d5dc");
+        ctx.fillStyle = "#6ea8ff"; ctx.beginPath(); ctx.arc(374, 581, 5, 0, Math.PI * 2); ctx.fill();
+        text("INPUT", 386, 585, 9, "#8eafbe", 650);
+      }
+
+      function drawWall() {
+        // Outer frame and luminous wall
+        roundRect(wall.x, wall.y, wall.w, wall.h, 17);
+        const g = ctx.createLinearGradient(wall.x, wall.y, wall.x + wall.w, wall.y + wall.h);
+        g.addColorStop(0, "rgba(16,54,71,.94)"); g.addColorStop(1, "rgba(9,35,55,.96)");
+        ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "rgba(96,207,218,.35)"; ctx.lineWidth = 1.4; ctx.stroke();
+        text("TRACING WALL", wall.x + 20, wall.y + 27, 11, "#a0c8d1", 700);
+        text("OUTPUT · " + scales[scaleIndex].toFixed(1) + "×", wall.x + wall.w - 20, wall.y + 27, 10, "#63ddcf", 700, "right");
+        ctx.save(); ctx.beginPath(); ctx.rect(wall.x + 12, wall.y + 43, wall.w - 24, wall.h - 55); ctx.clip();
+        ctx.strokeStyle = "rgba(123,205,217,.07)"; ctx.lineWidth = 1;
+        for (let x = wall.x + 22; x < wall.x + wall.w; x += 28) { ctx.beginPath(); ctx.moveTo(x, wall.y + 42); ctx.lineTo(x, wall.y + wall.h); ctx.stroke(); }
+        for (let y = wall.y + 52; y < wall.y + wall.h; y += 28) { ctx.beginPath(); ctx.moveTo(wall.x, y); ctx.lineTo(wall.x + wall.w, y); ctx.stroke(); }
+        // Expected outline, intentionally faint until traced
+        const expected = star.map(wallPoint);
+        path(expected); ctx.setLineDash([5, 8]); ctx.strokeStyle = "rgba(122,211,213,.38)"; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+        for (const stroke of strokes) {
+          if (stroke.length < 2) continue;
+          path(stroke); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = "#62f5d9"; ctx.lineWidth = 3.2;
+          glow("#34efd3", 11); ctx.stroke(); noGlow();
+        }
+        // Output linkage stylus and tip
+        const output = wallPoint(handle);
+        ctx.beginPath(); ctx.moveTo(output.x, output.y - 16); ctx.lineTo(output.x, output.y + 16);
+        ctx.moveTo(output.x - 16, output.y); ctx.lineTo(output.x + 16, output.y);
+        ctx.strokeStyle = "rgba(146,255,229,.54)"; ctx.lineWidth = 1; ctx.stroke();
+        ctx.beginPath(); ctx.arc(output.x, output.y, 6, 0, Math.PI * 2); ctx.fillStyle = "#e2ff9d"; glow("#aaff8b", 12); ctx.fill(); noGlow();
+        if (level === 2) drawTideGate();
+        ctx.restore();
+        // Mechanical arms, a fixed pantograph anchor connects both nodes
+        const out = wallPoint(handle), pivot = { x: 515, y: 364 };
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(141,185,205,.57)"; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.moveTo(handle.x, handle.y); ctx.lineTo(pivot.x, pivot.y); ctx.stroke();
+        ctx.strokeStyle = "rgba(116,142,170,.8)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(handle.x, handle.y); ctx.lineTo(pivot.x, pivot.y); ctx.stroke();
+        ctx.strokeStyle = "rgba(113,200,204,.45)"; ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.moveTo(pivot.x, pivot.y); ctx.lineTo(out.x, out.y); ctx.stroke();
+        ctx.strokeStyle = "rgba(93,243,216,.7)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(pivot.x, pivot.y); ctx.lineTo(out.x, out.y); ctx.stroke();
+        ctx.beginPath(); ctx.arc(pivot.x, pivot.y, 11, 0, Math.PI * 2); ctx.fillStyle = "#193b50"; ctx.fill();
+        ctx.strokeStyle = "#92d9dc"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(pivot.x, pivot.y, 3, 0, Math.PI * 2); ctx.fillStyle = "#c8ffff"; ctx.fill();
+        text("LINKED ARMS", 462, 421, 9, "#6f9eae", 700, "center");
+        // sentries on the right-side ledge
+        if (level === 2) drawSentries();
+      }
+      function drawTideGate() {
+        const y = 387 + Math.sin(elapsed / 1150) * 148;
+        const active = alarm <= 0;
+        ctx.fillStyle = active ? "rgba(220,139,92,.13)" : "rgba(255,82,91,.2)";
+        ctx.fillRect(wall.x + 7, y - 10, wall.w - 14, 20);
+        ctx.fillStyle = active ? "rgba(248,179,112,.75)" : "rgba(255,110,116,.88)";
+        ctx.fillRect(wall.x + 7, y - 2, wall.w - 14, 4);
+        glow(active ? "#f8b370" : "#ff5666", 10);
+        for (let x = wall.x + 20; x < wall.x + wall.w - 10; x += 24) {
+          ctx.beginPath(); ctx.moveTo(x, y - 11); ctx.lineTo(x + 8, y - 3); ctx.lineTo(x, y + 5); ctx.lineTo(x + 8, y + 11);
+          ctx.strokeStyle = active ? "rgba(255,204,154,.56)" : "rgba(255,153,155,.7)"; ctx.lineWidth = 2; ctx.stroke();
+        }
+        noGlow();
+        text("TIDAL BARRIER", wall.x + wall.w - 21, y - 17, 9, "#ffc28f", 700, "right");
+      }
+      function drawSentries() {
+        const alerting = alarm > 0;
+        [0, 1].forEach(i => {
+          const x = 1334 + i * 22, y = 98 + i * 43 + Math.sin(elapsed / 430 + i) * 5;
+          ctx.save(); ctx.translate(x, y);
+          ctx.fillStyle = alerting ? "rgba(255,89,102,.2)" : "rgba(73,206,212,.13)";
+          ctx.beginPath(); ctx.ellipse(0, 0, 24, 15, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = alerting ? "#ff7d83" : "#70dce0"; glow(alerting ? "#ff536d" : "#4ae3dd", 11);
+          ctx.beginPath(); ctx.ellipse(0, 0, 15, 9, 0, 0, Math.PI * 2); ctx.fill(); noGlow();
+          ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(-23, -8); ctx.lineTo(-22, 8); ctx.fillStyle = alerting ? "#ee6e7c" : "#5fb9ce"; ctx.fill();
+          ctx.fillStyle = "#062537"; ctx.beginPath(); ctx.arc(6, -2, 2.3, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+        text(alerting ? "SENTRY ALERT" : "SOUND SENTRIES", 1397, 190, 9, alerting ? "#ff8c91" : "#72bac9", 700, "right");
+        // Noise meter
+        roundRect(1291, 205, 104, 7, 4); ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fill();
+        roundRect(1291, 205, 104 * Math.min(noise / 100, 1), 7, 4); ctx.fillStyle = alerting ? "#ff6370" : "#58e5cb"; ctx.fill();
+        text("MOVEMENT NOISE", 1397, 200, 8, "#85acb9", 700, "right");
+      }
+      function drawSideLabels() {
+        // Controller / stylus labels and measurements
+        ctx.strokeStyle = "rgba(106,185,197,.25)"; ctx.setLineDash([3, 5]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(440, 454); ctx.lineTo(603, 454); ctx.stroke(); ctx.setLineDash([]);
+        text("PANTOGRAPH", 521, 474, 9, "#78a5b2", 700, "center");
+        text("INPUT  →  SCALED OUTPUT", 1000, 665, 10, "#8bb7c1", 700, "center");
+        // wall corner markers
+        ctx.strokeStyle = "rgba(100,233,218,.55)"; ctx.lineWidth = 2;
+        [[wall.x + 10, wall.y + 48], [wall.x + wall.w - 10, wall.y + 48], [wall.x + 10, wall.y + wall.h - 10], [wall.x + wall.w - 10, wall.y + wall.h - 10]].forEach(([x,y], i) => {
+          const sx = i % 2 ? -1 : 1, sy = i < 2 ? 1 : -1;
+          ctx.beginPath(); ctx.moveTo(x, y + sy * 13); ctx.lineTo(x, y); ctx.lineTo(x + sx * 13, y); ctx.stroke();
+        });
+      }
+      function sampleExpected() {
+        const samples = [];
+        for (let i = 0; i < star.length - 1; i++) {
+          for (let j = 0; j < 10; j++) {
+            const a = star[i], b = star[i + 1], t = j / 10;
+            samples.push(wallPoint({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }));
+          }
+        }
+        return samples;
+      }
+      function distToSegment(p, a, b) {
+        const dx = b.x - a.x, dy = b.y - a.y, len = dx * dx + dy * dy;
+        const t = len ? Math.max(0, Math.min(1, ((p.x-a.x)*dx + (p.y-a.y)*dy) / len)) : 0;
+        return Math.hypot(p.x - (a.x + t*dx), p.y - (a.y + t*dy));
+      }
+      function accuracy() {
+        const lineSegments = [];
+        strokes.forEach(s => { for (let i = 1; i < s.length; i++) lineSegments.push([s[i-1], s[i]]); });
+        if (!lineSegments.length) return 0;
+        const samples = sampleExpected();
+        let hit = 0;
+        for (const p of samples) {
+          if (lineSegments.some(([a,b]) => distToSegment(p,a,b) < 15)) hit++;
+        }
+        return hit / samples.length;
+      }
+      function updateUI() {
+        $("scaleValue").textContent = scales[scaleIndex].toFixed(1) + "×";
+        $("levelLabel").textContent = level === 1 ? "01 / Quiet waters" : "02 / The Narrows";
+        $("levelOne").classList.toggle("active", level === 1);
+        $("levelTwo").classList.toggle("active", level === 2);
+        $("levelTwo").disabled = !wonOne;
+        $("startButton").textContent = level === 2 && alarm > 0 ? "Sentry searching…" : (running ? "Tracing…" : "Begin tracing");
+        $("startButton").disabled = level === 2 && alarm > 0;
+        const pct = Math.round(accuracy() * 100);
+        $("progressText").textContent = wonOne && level === 1 ? "Level complete · The Narrows unlocked" :
+          level === 2 && accuracy() >= .92 ? "Excellent work · The reef is restored" :
+          running ? `Wall coverage ${pct}%${level === 2 ? ` · Noise ${Math.round(noise)}%` : ""}` : "Trace the blueprint to wake the reef";
+        $("scaleDown").disabled = scaleIndex === 0;
+        $("scaleUp").disabled = scaleIndex === scales.length - 1;
+      }
+      function drawStatus() {
+        const pct = Math.round(accuracy() * 100);
+        roundRect(620, 678, 755, 54, 13); ctx.fillStyle = "rgba(7,29,44,.8)"; ctx.fill();
+        ctx.strokeStyle = "rgba(121,205,220,.17)"; ctx.stroke();
+        text(level === 1 ? "RESTORE THE LUMEN STAR" : "THREAD THE NARROWS", 643, 701, 10, "#8fb9c6", 700);
+        text(level === 2 ? "Quiet strokes evade sentries. Watch the moving tide." : "Trace at least 92% of the outline to complete the glyph.", 643, 718, 11, "#bedce2");
+        roundRect(1244, 697, 105, 8, 4); ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fill();
+        roundRect(1244, 697, 105 * pct / 100, 8, 4); ctx.fillStyle = "#59ead0"; ctx.fill();
+        text(pct + "%", 1360, 705, 11, "#a2efe0", 700);
+      }
+      function drawOverlay() {
+        if (wonOne && level === 1) {
+          ctx.fillStyle = "rgba(4,17,28,.76)"; ctx.fillRect(0, 0, W, H);
+          roundRect(390, 236, 660, 300, 22); ctx.fillStyle = "rgba(9,42,56,.97)"; ctx.fill();
+          ctx.strokeStyle = "rgba(87,238,211,.46)"; ctx.lineWidth = 1.4; ctx.stroke();
+          text("✦", 720, 302, 34, "#e6ff99", 700, "center");
+          text("A light returns to the reef", 720, 354, 28, "#e8ffff", 700, "center");
+          text("The Lumen Star is whole. A new passage is open.", 720, 389, 14, "#a5cbd3", 500, "center");
+          text("Choose Level 02 · The Narrows to continue", 720, 445, 12, "#5ef0d7", 650, "center");
+          text("Press the level button above when you are ready", 720, 478, 11, "#85aab7", 500, "center");
+        } else if (level === 2 && accuracy() >= .92) {
+          ctx.fillStyle = "rgba(4,17,28,.76)"; ctx.fillRect(0, 0, W, H);
+          roundRect(390, 236, 660, 300, 22); ctx.fillStyle = "rgba(9,42,56,.97)"; ctx.fill();
+          ctx.strokeStyle = "rgba(87,238,211,.46)"; ctx.lineWidth = 1.4; ctx.stroke();
+          text("✦", 720, 302, 34, "#e6ff99", 700, "center");
+          text("The Narrows shine again", 720, 354, 28, "#e8ffff", 700, "center");
+          text("You traced the glyph through tide and watchful eyes.", 720, 389, 14, "#a5cbd3", 500, "center");
+          text("The reef is safe. Beautifully done.", 720, 445, 12, "#5ef0d7", 650, "center");
+        }
+      }
+      function render(dt) {
+        elapsed += dt * 1000; noise = Math.max(0, noise - dt * 16); alarm = Math.max(0, alarm - dt); gateFlash = Math.max(0, gateFlash - dt);
+        background(dt);
+        drawBlueprint();
+        drawWall();
+        drawSideLabels();
+        drawStatus();
+        drawOverlay();
+        updateUI();
+      }
+      let previous = performance.now();
+      function frame(now) {
+        const dt = Math.min((now - previous) / 1000, .05); previous = now;
+        render(dt); requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+
+      function worldPos(event) {
+        const r = canvas.getBoundingClientRect();
+        return { x: (event.clientX - r.left) * W / r.width, y: (event.clientY - r.top) * H / r.height };
+      }
+      function startStroke() {
+        if (!running || (level === 2 && alarm > 0)) return;
+        currentStroke = []; strokes.push(currentStroke);
+        addStrokePoint(wallPoint(handle));
+      }
+      function addStrokePoint(point) {
+        if (!currentStroke || !running) return;
+        if (level === 2) {
+          const gateY = 387 + Math.sin(elapsed / 1150) * 148;
+          if (Math.abs(point.y - gateY) < 15) {
+            gateFlash = .3;
+            currentStroke = null;
+            return;
+          }
+        }
+        const last = currentStroke[currentStroke.length - 1];
+        if (!last || Math.hypot(point.x - last.x, point.y - last.y) > 1.3) currentStroke.push(point);
+        if (accuracy() >= .92) {
+          if (level === 1) { wonOne = true; running = false; currentStroke = null; }
+          else { running = false; currentStroke = null; }
+        }
+      }
+      function moveHandle(x, y) {
+        const old = { ...handle };
+        handle.x = Math.max(90, Math.min(425, x));
+        handle.y = Math.max(165, Math.min(555, y));
+        const d = Math.hypot(handle.x - old.x, handle.y - old.y);
+        if (level === 2 && d > 7) {
+          noise = Math.min(100, noise + Math.min(23, (d - 6) * 1.25));
+          if (noise >= 72 && alarm <= 0) { alarm = 2.8; currentStroke = null; running = false; }
+        }
+        if (currentStroke) addStrokePoint(wallPoint(handle));
+      }
+      canvas.addEventListener("pointerdown", event => {
+        const p = worldPos(event);
+        if (Math.hypot(p.x - handle.x, p.y - handle.y) < 40) {
+          pointerDown = true; canvas.setPointerCapture(event.pointerId);
+          if (!currentStroke) startStroke();
+        }
+      });
+      canvas.addEventListener("pointermove", event => {
+        if (!pointerDown) return;
+        const now = performance.now();
+        if (level === 2 && lastMove && now - lastMove < 45) noise = Math.min(100, noise + 2.5);
+        lastMove = now;
+        const p = worldPos(event); moveHandle(p.x, p.y);
+      });
+      function stopPointer() { pointerDown = false; currentStroke = null; }
+      canvas.addEventListener("pointerup", stopPointer);
+      canvas.addEventListener("pointercancel", stopPointer);
+      window.addEventListener("keydown", event => {
+        if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(event.key)) event.preventDefault();
+        if (event.code === "Space" && !event.repeat) { keyDrawing = true; if (!currentStroke) startStroke(); return; }
+        if (!keyDrawing || !["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)) return;
+        const step = event.shiftKey ? 12 : 5;
+        let {x,y} = handle;
+        if (event.key === "ArrowUp") y -= step;
+        if (event.key === "ArrowDown") y += step;
+        if (event.key === "ArrowLeft") x -= step;
+        if (event.key === "ArrowRight") x += step;
+        moveHandle(x, y);
+      });
+      window.addEventListener("keyup", event => {
+        if (event.code === "Space") { keyDrawing = false; currentStroke = null; }
+      });
+      $("startButton").addEventListener("click", () => { if (!wonOne || level !== 1) running = !running; });
+      $("clearButton").addEventListener("click", () => {
+        if (wonOne && level === 1) return;
+        strokes = []; currentStroke = null; handle = { ...miniCenter }; running = false; noise = 0;
+      });
+      $("scaleDown").addEventListener("click", () => { scaleIndex = Math.max(0, scaleIndex - 1); });
+      $("scaleUp").addEventListener("click", () => { scaleIndex = Math.min(scales.length - 1, scaleIndex + 1); });
+      $("levelOne").addEventListener("click", () => { level = 1; running = false; currentStroke = null; });
+      $("levelTwo").addEventListener("click", () => {
+        if (!wonOne) return;
+        level = 2; running = false; currentStroke = null; strokes = []; noise = 0; alarm = 0; handle = { ...miniCenter };
+      });
+    })();
+  </script>
+</body>
+</html>
