@@ -167,6 +167,10 @@
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 54, 0); ctx.lineTo(x + 190, 560); ctx.lineTo(x + 105, 560); ctx.closePath(); ctx.fill();
     }
     ctx.restore();
+    const flockX = (elapsed * .03) % (W + 120) - 60;
+    for (let i = 0; i < 4; i++) {
+      drawBird(flockX - i * 31, 17 + (i % 2) * 5, .72, i);
+    }
     ctx.save();
     for (const b of bubbles) {
       b.y -= b.speed * dt;
@@ -210,6 +214,14 @@
     ctx.beginPath(); ctx.ellipse(0, 0, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-14, -5); ctx.lineTo(-14, 5); ctx.closePath(); ctx.fill();
     noGlow(); ctx.restore();
+  }
+  function drawBird(x, y, scale, phase) {
+    const flap = Math.sin(elapsed / 280 + phase) * 4;
+    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+    ctx.beginPath(); ctx.moveTo(-12, flap); ctx.quadraticCurveTo(-6, -7, 0, 0);
+    ctx.quadraticCurveTo(6, -7, 12, flap);
+    ctx.strokeStyle = "rgba(205,241,245,.5)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    glow("#9debf0", 5); ctx.stroke(); noGlow(); ctx.restore();
   }
   function drawCoral(x, y, s, color) {
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = "round";
