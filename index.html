@@ -30,6 +30,10 @@
       <button class="primary" id="startButton">Begin tracing</button>
       <button id="clearButton">Clear wall</button>
       <button id="restartButton">Restart level</button>
+      <span class="level-indicator" aria-label="Current level">
+        <span>LEVEL</span>
+        <strong id="currentLevelText">01 · Stillwater</strong>
+      </span>
       <button id="scaleDown" aria-label="Reduce pantograph scale">Scale −</button>
       <span class="scale-readout">Magnification <strong id="scaleValue">2.0×</strong></span>
       <button id="scaleUp" aria-label="Enlarge pantograph scale">Scale +</button>
@@ -405,6 +409,7 @@
       function updateUI() {
         $("scaleValue").textContent = scales[scaleIndex].toFixed(1) + "×";
         $("levelLabel").textContent = level === 1 ? "01 / Quiet waters" : "02 / The Narrows";
+        $("currentLevelText").textContent = level === 1 ? "01 · Stillwater" : "02 · The Narrows";
         $("levelOne").classList.toggle("active", level === 1);
         $("levelTwo").classList.toggle("active", level === 2);
         $("levelTwo").disabled = !wonOne;
@@ -428,7 +433,7 @@
         ctx.strokeStyle = "rgba(181,156,230,.22)"; ctx.stroke();
         text(level === 1 ? "RESTORE THE LUMEN STAR" : "THREAD THE NARROWS", 643, 701, 10, "#8fb9c6", 700);
         const detail = level === 2
-          ? `Current ${Math.round(Math.hypot(currentVector.x, currentVector.y))}% · Sentry ${alarm > 0 ? "searching" : "clear"} · Avoid arm rocks and moving tide.`
+          ? `Current ${Math.round(Math.hypot(currentVector.x, currentVector.y))}% · Sentry ${alarm > 0 ? "searching" : "clear"} · 5s to recover from a warning.`
           : "Trace at least 92% of the outline to complete the glyph.";
         text(detail, 643, 718, 11, "#bedce2");
         roundRect(1244, 697, 105, 8, 4); ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fill();
@@ -582,7 +587,7 @@
         }
         if (warningKind === "tide" && Math.abs(nextOutput.y - gateY()) < 22) return;
         handle = next;
-        if (warningReason && warningKind !== "sentry") clearWarning();
+        if (warningReason && warningKind !== "sentry" && source === "player") clearWarning();
         if (currentStroke && !warningReason) addStrokePoint(wallPoint(handle));
       }
       canvas.addEventListener("pointerdown", event => {

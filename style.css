@@ -65,6 +65,13 @@ canvas { display: block; width: 100%; aspect-ratio: 1440 / 780; touch-action: no
 .toolbar button:hover:not(:disabled) { transform: translateY(-1px); border-color: rgba(181,140,255,.65); background: rgba(181,140,255,.12); }
 .toolbar #restartButton { border-color: rgba(255, 155, 176, .3); color: #ffc1d0; }
 .toolbar #restartButton:hover:not(:disabled) { border-color: rgba(255, 155, 176, .75); background: rgba(255, 115, 150, .12); }
+.level-indicator {
+  display: flex; flex-direction: column; justify-content: center; gap: 1px;
+  min-height: 39px; padding: 0 11px;
+  border-left: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+}
+.level-indicator span { font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.level-indicator strong { color: var(--violet); font-size: 12px; font-weight: 650; }
 .toolbar .primary { color: #201137; border-color: transparent; background: linear-gradient(120deg, #b58cff, #83e9e4); font-weight: 750; }
 .toolbar .primary:hover:not(:disabled) { background: linear-gradient(120deg, #c7a8ff, #a5f5ee); }
 .scale-readout { padding: 0 8px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -80,5 +87,7 @@ kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; backg
   .level-chip { padding: 7px 10px; font-size: 12px; }
   .toolbar { gap: 7px; padding: 11px; }
   .toolbar button { min-height: 36px; padding: 0 11px; font-size: 12px; }
+  .level-indicator { min-height: 36px; padding: 0 8px; }
+  .level-indicator strong { font-size: 11px; }
   .toolbar-spacer { display: none; }
 }
