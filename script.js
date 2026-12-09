@@ -167,9 +167,9 @@
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 54, 0); ctx.lineTo(x + 190, 560); ctx.lineTo(x + 105, 560); ctx.closePath(); ctx.fill();
     }
     ctx.restore();
-    const flockX = (elapsed * .03 + 360) % (W + 120) - 60;
-    for (let i = 0; i < 4; i++) {
-      drawBird(flockX - i * 31, 25 + (i % 2) * 4, .82, i);
+    const flockX = 525 + Math.sin(elapsed / 1700) * 35;
+    for (let i = 0; i < 3; i++) {
+      drawBird(flockX - i * 28, 72 + (i % 2) * 9, .9, i);
     }
     ctx.save();
     for (const b of bubbles) {
