@@ -158,6 +158,16 @@
     light.addColorStop(0, "rgba(155,113,225,.18)"); light.addColorStop(1, "rgba(43,54,112,0)");
     ctx.fillStyle = light; ctx.fillRect(0, 0, W, H);
     ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const x = 170 + i * 470 + Math.sin(elapsed / 2400 + i) * 24;
+      const beam = ctx.createLinearGradient(x, 0, x + 120, 560);
+      beam.addColorStop(0, "rgba(117,229,235,.065)");
+      beam.addColorStop(1, "rgba(117,229,235,0)");
+      ctx.fillStyle = beam;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 54, 0); ctx.lineTo(x + 190, 560); ctx.lineTo(x + 105, 560); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    ctx.save();
     for (const b of bubbles) {
       b.y -= b.speed * dt;
       if (b.y < -10) { b.y = H + 10; b.x = Math.random() * W; }
@@ -165,6 +175,16 @@
       ctx.fillStyle = "rgba(155,235,236,.18)"; ctx.fill();
     }
     ctx.restore();
+    for (let school = 0; school < 3; school++) {
+      const direction = school === 1 ? -1 : 1;
+      const span = W + 180;
+      const travel = elapsed * .018 * direction + school * 510;
+      const x = ((travel % span) + span) % span - 90;
+      const y = [118, 475, 685][school] + Math.sin(elapsed / 950 + school) * 11;
+      for (let i = 0; i < 5; i++) {
+        drawFish(x - i * 25 * direction, y + Math.sin(elapsed / 400 + i + school) * 4, .48, direction);
+      }
+    }
     // Distant kelp silhouettes
     for (let i = 0; i < 8; i++) {
       const x = 25 + i * 195, sway = Math.sin(elapsed / 900 + i) * 19;
@@ -183,6 +203,13 @@
     ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
     drawCoral(80, 715, .85, "#8c78ef"); drawCoral(1375, 720, .95, "#68c5e7");
     drawCoral(545, 730, .56, "#bd78db"); drawCoral(1175, 725, .66, "#d08b9e");
+  }
+  function drawFish(x, y, scale, direction) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(direction * scale, scale);
+    ctx.fillStyle = "rgba(110,224,231,.42)"; glow("#68e9e3", 7);
+    ctx.beginPath(); ctx.ellipse(0, 0, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-14, -5); ctx.lineTo(-14, 5); ctx.closePath(); ctx.fill();
+    noGlow(); ctx.restore();
   }
   function drawCoral(x, y, s, color) {
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = "round";
