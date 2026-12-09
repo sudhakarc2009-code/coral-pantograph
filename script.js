@@ -88,19 +88,14 @@
     if (failureReason || levelComplete) return;
     if (!warningReason) {
       warningTimer = 5;
-      warningKind = kind;
-      warningReason = reason;
       currentStroke = null;
-      playSound(kind === "sentry" ? "fail" : "collision");
+      playSound("collision");
       stage.classList.remove("impact");
       void stage.offsetWidth;
       stage.classList.add("impact");
-      return;
     }
-    if (kind !== "sentry") {
-      warningKind = kind;
-      warningReason = reason;
-    }
+    warningKind = kind;
+    warningReason = reason;
   }
   function clearWarning() {
     warningReason = ""; warningKind = ""; warningTimer = 0; alarm = 0;
@@ -403,7 +398,7 @@
       roundRect(390, 236, 660, 300, 22); ctx.fillStyle = "rgba(43,18,42,.98)"; ctx.fill();
       ctx.strokeStyle = "rgba(255,111,145,.7)"; ctx.lineWidth = 1.6; ctx.stroke();
       text("!", 720, 302, 36, "#ff8b9f", 750, "center");
-      text(level === 2 && alarm > 0 ? "The sentries found you" : "The mechanism stalled", 720, 354, 28, "#fff0f4", 700, "center");
+      text("The mechanism stalled", 720, 354, 28, "#fff0f4", 700, "center");
       text(failureReason, 720, 389, 14, "#ddb8c9", 500, "center");
       text("Restart the level to try again", 720, 445, 13, "#ffc1d0", 650, "center");
       text("Tip: watch the tide and guide the arms around the reef.", 720, 478, 11, "#b995a9", 500, "center");
@@ -411,9 +406,9 @@
       ctx.fillStyle = "rgba(10,14,30,.56)"; ctx.fillRect(0, 0, W, H);
       roundRect(455, 271, 530, 220, 20); ctx.fillStyle = "rgba(39,35,63,.97)"; ctx.fill();
       ctx.strokeStyle = "rgba(255,209,127,.72)"; ctx.lineWidth = 1.5; ctx.stroke();
-      text(warningKind === "sentry" ? "SENTRY WARNING" : "CORRECT YOUR PATH", 720, 330, 13, "#ffd17f", 750, "center");
+      text("CORRECT YOUR PATH", 720, 330, 13, "#ffd17f", 750, "center");
       text(`${Math.ceil(warningTimer)} seconds`, 720, 377, 28, "#fff3d4", 700, "center");
-      text(warningKind === "sentry" ? "Pause and let the movement noise settle." : "Move the stylus clear of the hazard to continue.", 720, 418, 13, "#d5c9e6", 500, "center");
+      text("Move the stylus clear of the hazard to continue.", 720, 418, 13, "#d5c9e6", 500, "center");
       text("Recover in time or restart the level.", 720, 453, 11, "#a99cbd", 500, "center");
     } else if (levelComplete && level === 1) {
       ctx.fillStyle = "rgba(4,17,28,.76)"; ctx.fillRect(0, 0, W, H);
@@ -437,13 +432,12 @@
   function render(dt) {
     elapsed += dt * 1000;
     noise = Math.max(0, noise - dt * 16);
-    alarm = level === 2 && (failureReason || warningKind === "sentry") ? alarm : Math.max(0, alarm - dt);
+    alarm = level === 2 && failureReason ? alarm : Math.max(0, alarm - dt);
     gateFlash = Math.max(0, gateFlash - dt);
     impactTimer = Math.max(0, impactTimer - dt);
     if (warningReason) {
       warningTimer = Math.max(0, warningTimer - dt);
-      if (warningKind === "sentry" && noise < 35) clearWarning();
-      else if (warningTimer <= 0) failGame("The recovery window expired. Restart to try again.");
+      if (warningTimer <= 0) failGame("The recovery window expired. Restart to try again.");
     }
     if (transitionTarget !== null && performance.now() >= transitionEnd) {
       level = transitionTarget; transitionTarget = null;
@@ -525,9 +519,7 @@
     const oldOutput = wallPoint(old), nextOutput = wallPoint(next);
     if (level === 2 && source === "player" && distance > 7) {
       noise = Math.min(100, noise + Math.min(23, (distance - 6) * 1.25));
-      if (noise >= 72) {
-        warnPlayer("A noisy movement alerted the sentries.", "sentry");
-      }
+      if (noise >= 72) alarm = 4;
     }
     const sweptArmHitsObstacle = level === 2 && armObstacles.some(obstacle =>
       distToSegment(obstacle, old, next) < obstacle.r + 5);
@@ -547,7 +539,7 @@
     }
     if (warningKind === "tide" && Math.abs(nextOutput.y - gateY()) < 22) return;
     handle = next;
-    if (warningReason && warningKind !== "sentry" && source === "player") clearWarning();
+    if (warningReason && source === "player") clearWarning();
     if (currentStroke && !warningReason) addStrokePoint(wallPoint(handle));
   }
   canvas.addEventListener("pointerdown", event => {
@@ -563,9 +555,7 @@
     const now = performance.now();
     if (level === 2 && lastMove && now - lastMove < 45) noise = Math.min(100, noise + 2.5);
     lastMove = now;
-    if (level === 2 && noise >= 72) {
-      warnPlayer("A noisy movement alerted the sentries.", "sentry");
-    }
+    if (level === 2 && noise >= 72) alarm = 4;
     const p = worldPos(event); moveHandle(p.x, p.y);
   });
   function stopPointer() { pointerDown = false; currentStroke = null; }
