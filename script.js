@@ -88,14 +88,19 @@
     if (failureReason || levelComplete) return;
     if (!warningReason) {
       warningTimer = 5;
+      warningKind = kind;
+      warningReason = reason;
       currentStroke = null;
-      playSound("collision");
+      playSound(kind === "sentry" ? "fail" : "collision");
       stage.classList.remove("impact");
       void stage.offsetWidth;
       stage.classList.add("impact");
+      return;
     }
-    warningKind = kind;
-    warningReason = reason;
+    if (kind !== "sentry") {
+      warningKind = kind;
+      warningReason = reason;
+    }
   }
   function clearWarning() {
     warningReason = ""; warningKind = ""; warningTimer = 0; alarm = 0;
@@ -359,6 +364,7 @@
     return hit / samples.length;
   }
   function updateUI() {
+    const showWarning = warningReason && warningKind !== "sentry";
     $("scaleValue").textContent = scales[scaleIndex].toFixed(1) + "×";
     $("levelLabel").textContent = level === 1 ? "01 / Quiet waters" : "02 / The Narrows";
     $("currentLevelText").textContent = level === 1 ? "01 · Stillwater" : "02 · The Narrows";
@@ -366,12 +372,12 @@
     $("levelTwo").classList.toggle("active", level === 2);
     $("levelTwo").disabled = !wonOne;
     $("startButton").textContent = failureReason ? "Tracing stopped" :
-      warningReason ? `Recover · ${Math.ceil(warningTimer)}s` :
+      showWarning ? `Recover · ${Math.ceil(warningTimer)}s` :
       (levelComplete ? "Glyph complete" : (running ? "Tracing…" : "Begin tracing"));
     $("startButton").disabled = !!failureReason || !!warningReason || levelComplete || transitionTarget !== null;
     const pct = Math.round(accuracy() * 100);
     $("progressText").textContent = failureReason ? failureReason :
-      warningReason ? `${warningReason} · ${Math.ceil(warningTimer)}s to recover` :
+      showWarning ? `${warningReason} · ${Math.ceil(warningTimer)}s to recover` :
       levelComplete ? (level === 1 ? "Level complete · The Narrows loading…" : "The reef is restored · Level complete") :
       running ? `Level ${String(level).padStart(2, "0")} · Wall coverage ${pct}%${level === 2 ? ` · Sentry ${alarm > 0 ? "alert" : "clear"} · Noise ${Math.round(noise)}%` : ""}` :
       "Trace the blueprint to wake the reef";
@@ -398,11 +404,11 @@
       roundRect(390, 236, 660, 300, 22); ctx.fillStyle = "rgba(43,18,42,.98)"; ctx.fill();
       ctx.strokeStyle = "rgba(255,111,145,.7)"; ctx.lineWidth = 1.6; ctx.stroke();
       text("!", 720, 302, 36, "#ff8b9f", 750, "center");
-      text("The mechanism stalled", 720, 354, 28, "#fff0f4", 700, "center");
+      text(level === 2 && alarm > 0 ? "The sentries found you" : "The mechanism stalled", 720, 354, 28, "#fff0f4", 700, "center");
       text(failureReason, 720, 389, 14, "#ddb8c9", 500, "center");
       text("Restart the level to try again", 720, 445, 13, "#ffc1d0", 650, "center");
       text("Tip: watch the tide and guide the arms around the reef.", 720, 478, 11, "#b995a9", 500, "center");
-    } else if (warningReason) {
+    } else if (warningReason && warningKind !== "sentry") {
       ctx.fillStyle = "rgba(10,14,30,.56)"; ctx.fillRect(0, 0, W, H);
       roundRect(455, 271, 530, 220, 20); ctx.fillStyle = "rgba(39,35,63,.97)"; ctx.fill();
       ctx.strokeStyle = "rgba(255,209,127,.72)"; ctx.lineWidth = 1.5; ctx.stroke();
@@ -432,12 +438,13 @@
   function render(dt) {
     elapsed += dt * 1000;
     noise = Math.max(0, noise - dt * 16);
-    alarm = level === 2 && failureReason ? alarm : Math.max(0, alarm - dt);
+    alarm = level === 2 && (failureReason || warningKind === "sentry") ? alarm : Math.max(0, alarm - dt);
     gateFlash = Math.max(0, gateFlash - dt);
     impactTimer = Math.max(0, impactTimer - dt);
     if (warningReason) {
       warningTimer = Math.max(0, warningTimer - dt);
-      if (warningTimer <= 0) failGame("The recovery window expired. Restart to try again.");
+      if (warningKind === "sentry" && noise < 35) clearWarning();
+      else if (warningTimer <= 0) failGame("The recovery window expired. Restart to try again.");
     }
     if (transitionTarget !== null && performance.now() >= transitionEnd) {
       level = transitionTarget; transitionTarget = null;
@@ -519,7 +526,9 @@
     const oldOutput = wallPoint(old), nextOutput = wallPoint(next);
     if (level === 2 && source === "player" && distance > 7) {
       noise = Math.min(100, noise + Math.min(23, (distance - 6) * 1.25));
-      if (noise >= 72) alarm = 4;
+      if (noise >= 72) {
+        warnPlayer("A noisy movement alerted the sentries.", "sentry");
+      }
     }
     const sweptArmHitsObstacle = level === 2 && armObstacles.some(obstacle =>
       distToSegment(obstacle, old, next) < obstacle.r + 5);
@@ -539,7 +548,7 @@
     }
     if (warningKind === "tide" && Math.abs(nextOutput.y - gateY()) < 22) return;
     handle = next;
-    if (warningReason && source === "player") clearWarning();
+    if (warningReason && warningKind !== "sentry" && source === "player") clearWarning();
     if (currentStroke && !warningReason) addStrokePoint(wallPoint(handle));
   }
   canvas.addEventListener("pointerdown", event => {
@@ -555,7 +564,9 @@
     const now = performance.now();
     if (level === 2 && lastMove && now - lastMove < 45) noise = Math.min(100, noise + 2.5);
     lastMove = now;
-    if (level === 2 && noise >= 72) alarm = 4;
+    if (level === 2 && noise >= 72) {
+      warnPlayer("A noisy movement alerted the sentries.", "sentry");
+    }
     const p = worldPos(event); moveHandle(p.x, p.y);
   });
   function stopPointer() { pointerDown = false; currentStroke = null; }
