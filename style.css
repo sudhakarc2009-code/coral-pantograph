@@ -72,8 +72,8 @@ canvas { display: block; width: 100%; aspect-ratio: 1440 / 780; touch-action: no
 }
 .level-indicator span { font-size: 9px; font-weight: 700; letter-spacing: .12em; }
 .level-indicator strong { color: var(--violet); font-size: 12px; font-weight: 650; }
-.toolbar .primary { color: #201137; border-color: transparent; background: linear-gradient(120deg, #b58cff, #83e9e4); font-weight: 750; }
-.toolbar .primary:hover:not(:disabled) { background: linear-gradient(120deg, #c7a8ff, #a5f5ee); }
+.toolbar .primary { color: #ffffff; border-color: rgba(104, 233, 227, .65); background: linear-gradient(120deg, #7950d8, #168f9b); box-shadow: 0 0 16px rgba(104, 233, 227, .2); font-weight: 750; }
+.toolbar .primary:hover:not(:disabled) { background: linear-gradient(120deg, #956df0, #20b5bd); box-shadow: 0 0 22px rgba(104, 233, 227, .38); }
 .scale-readout { padding: 0 8px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .toolbar-spacer { flex: 1; }
 .help { padding: 13px 3px 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 18px; color: var(--muted); font-size: 12px; }
