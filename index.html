@@ -31,7 +31,7 @@
       <button id="clearButton">Clear wall</button>
       <button id="restartButton">Restart level</button>
       <button id="scaleDown" aria-label="Reduce pantograph scale">Scale −</button>
-      <span class="scale-readout">Magnification <strong id="scaleValue">2.6×</strong></span>
+      <span class="scale-readout">Magnification <strong id="scaleValue">2.0×</strong></span>
       <button id="scaleUp" aria-label="Enlarge pantograph scale">Scale +</button>
       <span class="toolbar-spacer"></span>
       <span id="progressText" class="scale-readout" role="status" aria-live="polite">Trace the blueprint to wake the reef</span>
@@ -303,9 +303,9 @@
       function drawTideGate() {
         const y = gateY();
         const active = alarm <= 0;
-        ctx.fillStyle = active ? "rgba(220,139,92,.13)" : "rgba(255,82,91,.2)";
+        ctx.fillStyle = gateFlash > 0 ? "rgba(255,82,112,.25)" : (active ? "rgba(220,139,92,.13)" : "rgba(255,82,91,.2)");
         ctx.fillRect(wall.x + 7, y - 10, wall.w - 14, 20);
-        ctx.fillStyle = active ? "rgba(248,179,112,.75)" : "rgba(255,110,116,.88)";
+        ctx.fillStyle = gateFlash > 0 ? "rgba(255,112,143,.95)" : (active ? "rgba(248,179,112,.75)" : "rgba(255,110,116,.88)");
         ctx.fillRect(wall.x + 7, y - 2, wall.w - 14, 4);
         glow(active ? "#f8b370" : "#ff5666", 10);
         for (let x = wall.x + 20; x < wall.x + wall.w - 10; x += 24) {
@@ -452,6 +452,10 @@
         drawWall();
         drawSideLabels();
         drawStatus();
+        if (impactTimer > 0) {
+          ctx.fillStyle = `rgba(255,70,105,${impactTimer * .18})`;
+          ctx.fillRect(0, 0, W, H);
+        }
         drawOverlay();
         updateUI();
       }
@@ -516,7 +520,9 @@
             return;
           }
         }
-        if (level === 2 && armHitsObstacle(next)) {
+        const sweptArmHitsObstacle = level === 2 && armObstacles.some(obstacle =>
+          distToSegment(obstacle, old, next) < obstacle.r + 5);
+        if (level === 2 && (armHitsObstacle(next) || sweptArmHitsObstacle)) {
           failGame("A pantograph arm struck a reef obstruction.");
           return;
         }
