@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#061a2a">
+  <meta name="theme-color" content="#17132d">
   <title>Coral Pantograph — The Luminous Reef</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -98,10 +98,10 @@
 
       function background(dt) {
         const grad = ctx.createLinearGradient(0, 0, 0, H);
-        grad.addColorStop(0, "#092539"); grad.addColorStop(.58, "#062034"); grad.addColorStop(1, "#071927");
+        grad.addColorStop(0, "#211b3c"); grad.addColorStop(.58, "#111a35"); grad.addColorStop(1, "#101728");
         ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
         const light = ctx.createRadialGradient(885, 12, 12, 850, 130, 780);
-        light.addColorStop(0, "rgba(57,185,196,.13)"); light.addColorStop(1, "rgba(17,70,95,0)");
+        light.addColorStop(0, "rgba(155,113,225,.18)"); light.addColorStop(1, "rgba(43,54,112,0)");
         ctx.fillStyle = light; ctx.fillRect(0, 0, W, H);
         ctx.save();
         for (const b of bubbles) {
@@ -114,21 +114,21 @@
         // Distant kelp silhouettes
         for (let i = 0; i < 8; i++) {
           const x = 25 + i * 195, sway = Math.sin(elapsed / 900 + i) * 19;
-          ctx.strokeStyle = "rgba(24,104,104,.28)"; ctx.lineWidth = 8; ctx.lineCap = "round";
+          ctx.strokeStyle = "rgba(79,78,139,.34)"; ctx.lineWidth = 8; ctx.lineCap = "round";
           ctx.beginPath(); ctx.moveTo(x, H); ctx.bezierCurveTo(x + sway, 645, x - sway, 595, x + sway * .55, 550); ctx.stroke();
           for (let j = 0; j < 3; j++) {
             const yy = 670 - j * 38;
             ctx.beginPath(); ctx.ellipse(x + sway * (1 - j * .1) + (j % 2 ? 17 : -17), yy, 18, 5, j % 2 ? .55 : -.55, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(28,125,119,.22)"; ctx.fill();
+            ctx.fillStyle = "rgba(98,101,171,.25)"; ctx.fill();
           }
         }
         // Reef floor
-        ctx.fillStyle = "rgba(8,42,52,.8)";
+        ctx.fillStyle = "rgba(22,31,57,.86)";
         ctx.beginPath(); ctx.moveTo(0, 735);
         for (let x = 0; x <= W; x += 70) ctx.quadraticCurveTo(x + 35, 712 + Math.sin(x) * 5, x + 70, 735);
         ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
-        drawCoral(80, 715, .85, "#35c4ad"); drawCoral(1375, 720, .95, "#5886ce");
-        drawCoral(545, 730, .56, "#b369bb"); drawCoral(1175, 725, .66, "#d08b6c");
+        drawCoral(80, 715, .85, "#8c78ef"); drawCoral(1375, 720, .95, "#68c5e7");
+        drawCoral(545, 730, .56, "#bd78db"); drawCoral(1175, 725, .66, "#d08b9e");
       }
       function drawCoral(x, y, s, color) {
         ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = "round";
@@ -140,9 +140,9 @@
 
       function panel(x, y, w, h, title, tag) {
         roundRect(x, y, w, h, 15); ctx.fillStyle = "rgba(6,25,40,.76)"; ctx.fill();
-        ctx.strokeStyle = "rgba(121,205,220,.2)"; ctx.lineWidth = 1; ctx.stroke();
-        text(title, x + 18, y + 27, 11, "#8fb9c6", 700);
-        text(tag, x + w - 17, y + 27, 10, "#5e8e9b", 600, "right");
+        ctx.strokeStyle = "rgba(181,156,230,.25)"; ctx.lineWidth = 1; ctx.stroke();
+        text(title, x + 18, y + 27, 11, "#b7acd7", 700);
+        text(tag, x + w - 17, y + 27, 10, "#8e83b6", 600, "right");
       }
       function drawBlueprint() {
         panel(38, 38, 404, 595, "FIELD BLUEPRINT", "01 · REFERENCE");
@@ -150,24 +150,24 @@
         text("Follow the outline with the control node.", 58, 117, 12, "#8fb1bf");
         // Blueprint grid
         ctx.save(); ctx.beginPath(); ctx.rect(57, 141, 366, 402); ctx.clip();
-        ctx.strokeStyle = "rgba(115,194,207,.075)"; ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(175,153,224,.09)"; ctx.lineWidth = 1;
         for (let x = 65; x <= 420; x += 24) { ctx.beginPath(); ctx.moveTo(x, 141); ctx.lineTo(x, 543); ctx.stroke(); }
         for (let y = 148; y <= 543; y += 24) { ctx.beginPath(); ctx.moveTo(57, y); ctx.lineTo(423, y); ctx.stroke(); }
         ctx.restore();
         // Blueprint axis
-        ctx.setLineDash([3, 7]); ctx.strokeStyle = "rgba(112,177,193,.24)";
+        ctx.setLineDash([3, 7]); ctx.strokeStyle = "rgba(167,151,216,.27)";
         ctx.beginPath(); ctx.moveTo(miniCenter.x, 160); ctx.lineTo(miniCenter.x, 520); ctx.moveTo(75, miniCenter.y); ctx.lineTo(406, miniCenter.y); ctx.stroke(); ctx.setLineDash([]);
-        path(star); ctx.lineWidth = 2.2; ctx.strokeStyle = "#5ef4db"; glow("#36eed7", 12); ctx.stroke(); noGlow();
+        path(star); ctx.lineWidth = 2.2; ctx.strokeStyle = "#b58cff"; glow("#9869ff", 14); ctx.stroke(); noGlow();
         const first = star[0];
         ctx.beginPath(); ctx.arc(first.x, first.y, 5, 0, Math.PI * 2); ctx.fillStyle = "#e4ff83"; glow("#e4ff83", 12); ctx.fill(); noGlow();
         text("START", first.x + 12, first.y - 7, 9, "#e4ff83", 700);
         // Moving handle
         ctx.beginPath(); ctx.arc(handle.x, handle.y, 17, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(80,154,255,.17)"; ctx.fill(); ctx.strokeStyle = "#86baff"; ctx.lineWidth = 2; glow("#6ea8ff", 14); ctx.stroke(); noGlow();
-        ctx.beginPath(); ctx.arc(handle.x, handle.y, 5, 0, Math.PI * 2); ctx.fillStyle = "#a9d2ff"; ctx.fill();
+        ctx.fillStyle = "rgba(104,233,227,.17)"; ctx.fill(); ctx.strokeStyle = "#7dece6"; ctx.lineWidth = 2; glow("#68e9e3", 14); ctx.stroke(); noGlow();
+        ctx.beginPath(); ctx.arc(handle.x, handle.y, 5, 0, Math.PI * 2); ctx.fillStyle = "#b4fffa"; ctx.fill();
         text("CONTROL NODE", 58, 576, 10, "#7fa7b4", 700);
         text("Move me around the outline", 58, 597, 12, "#b5d5dc");
-        ctx.fillStyle = "#6ea8ff"; ctx.beginPath(); ctx.arc(374, 581, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#68e9e3"; ctx.beginPath(); ctx.arc(374, 581, 5, 0, Math.PI * 2); ctx.fill();
         text("INPUT", 386, 585, 9, "#8eafbe", 650);
       }
 
@@ -175,21 +175,21 @@
         // Outer frame and luminous wall
         roundRect(wall.x, wall.y, wall.w, wall.h, 17);
         const g = ctx.createLinearGradient(wall.x, wall.y, wall.x + wall.w, wall.y + wall.h);
-        g.addColorStop(0, "rgba(16,54,71,.94)"); g.addColorStop(1, "rgba(9,35,55,.96)");
-        ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "rgba(96,207,218,.35)"; ctx.lineWidth = 1.4; ctx.stroke();
+        g.addColorStop(0, "rgba(39,37,77,.96)"); g.addColorStop(1, "rgba(18,30,61,.97)");
+        ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "rgba(173,145,239,.4)"; ctx.lineWidth = 1.4; ctx.stroke();
         text("TRACING WALL", wall.x + 20, wall.y + 27, 11, "#a0c8d1", 700);
-        text("OUTPUT · " + scales[scaleIndex].toFixed(1) + "×", wall.x + wall.w - 20, wall.y + 27, 10, "#63ddcf", 700, "right");
+        text("OUTPUT · " + scales[scaleIndex].toFixed(1) + "×", wall.x + wall.w - 20, wall.y + 27, 10, "#b99aff", 700, "right");
         ctx.save(); ctx.beginPath(); ctx.rect(wall.x + 12, wall.y + 43, wall.w - 24, wall.h - 55); ctx.clip();
-        ctx.strokeStyle = "rgba(123,205,217,.07)"; ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(169,157,221,.09)"; ctx.lineWidth = 1;
         for (let x = wall.x + 22; x < wall.x + wall.w; x += 28) { ctx.beginPath(); ctx.moveTo(x, wall.y + 42); ctx.lineTo(x, wall.y + wall.h); ctx.stroke(); }
         for (let y = wall.y + 52; y < wall.y + wall.h; y += 28) { ctx.beginPath(); ctx.moveTo(wall.x, y); ctx.lineTo(wall.x + wall.w, y); ctx.stroke(); }
         // Expected outline, intentionally faint until traced
         const expected = star.map(wallPoint);
-        path(expected); ctx.setLineDash([5, 8]); ctx.strokeStyle = "rgba(122,211,213,.38)"; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+        path(expected); ctx.setLineDash([5, 8]); ctx.strokeStyle = "rgba(188,156,255,.47)"; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
         for (const stroke of strokes) {
           if (stroke.length < 2) continue;
-          path(stroke); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = "#62f5d9"; ctx.lineWidth = 3.2;
-          glow("#34efd3", 11); ctx.stroke(); noGlow();
+          path(stroke); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = "#b58cff"; ctx.lineWidth = 3.2;
+          glow("#9869ff", 13); ctx.stroke(); noGlow();
         }
         // Output linkage stylus and tip
         const output = wallPoint(handle);
@@ -206,12 +206,12 @@
         ctx.beginPath(); ctx.moveTo(handle.x, handle.y); ctx.lineTo(pivot.x, pivot.y); ctx.stroke();
         ctx.strokeStyle = "rgba(116,142,170,.8)"; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(handle.x, handle.y); ctx.lineTo(pivot.x, pivot.y); ctx.stroke();
-        ctx.strokeStyle = "rgba(113,200,204,.45)"; ctx.lineWidth = 9;
+        ctx.strokeStyle = "rgba(150,129,213,.56)"; ctx.lineWidth = 9;
         ctx.beginPath(); ctx.moveTo(pivot.x, pivot.y); ctx.lineTo(out.x, out.y); ctx.stroke();
-        ctx.strokeStyle = "rgba(93,243,216,.7)"; ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(182,150,255,.82)"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(pivot.x, pivot.y); ctx.lineTo(out.x, out.y); ctx.stroke();
         ctx.beginPath(); ctx.arc(pivot.x, pivot.y, 11, 0, Math.PI * 2); ctx.fillStyle = "#193b50"; ctx.fill();
-        ctx.strokeStyle = "#92d9dc"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.strokeStyle = "#c5aaff"; ctx.lineWidth = 2; ctx.stroke();
         ctx.beginPath(); ctx.arc(pivot.x, pivot.y, 3, 0, Math.PI * 2); ctx.fillStyle = "#c8ffff"; ctx.fill();
         text("LINKED ARMS", 462, 421, 9, "#6f9eae", 700, "center");
         // sentries on the right-side ledge
@@ -248,7 +248,7 @@
         text(alerting ? "SENTRY ALERT" : "SOUND SENTRIES", 1397, 190, 9, alerting ? "#ff8c91" : "#72bac9", 700, "right");
         // Noise meter
         roundRect(1291, 205, 104, 7, 4); ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fill();
-        roundRect(1291, 205, 104 * Math.min(noise / 100, 1), 7, 4); ctx.fillStyle = alerting ? "#ff6370" : "#58e5cb"; ctx.fill();
+        roundRect(1291, 205, 104 * Math.min(noise / 100, 1), 7, 4); ctx.fillStyle = alerting ? "#ff6370" : "#68e9e3"; ctx.fill();
         text("MOVEMENT NOISE", 1397, 200, 8, "#85acb9", 700, "right");
       }
       function drawSideLabels() {
@@ -258,7 +258,7 @@
         text("PANTOGRAPH", 521, 474, 9, "#78a5b2", 700, "center");
         text("INPUT  →  SCALED OUTPUT", 1000, 665, 10, "#8bb7c1", 700, "center");
         // wall corner markers
-        ctx.strokeStyle = "rgba(100,233,218,.55)"; ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(181,140,255,.62)"; ctx.lineWidth = 2;
         [[wall.x + 10, wall.y + 48], [wall.x + wall.w - 10, wall.y + 48], [wall.x + 10, wall.y + wall.h - 10], [wall.x + wall.w - 10, wall.y + wall.h - 10]].forEach(([x,y], i) => {
           const sx = i % 2 ? -1 : 1, sy = i < 2 ? 1 : -1;
           ctx.beginPath(); ctx.moveTo(x, y + sy * 13); ctx.lineTo(x, y); ctx.lineTo(x + sx * 13, y); ctx.stroke();
@@ -307,32 +307,32 @@
       }
       function drawStatus() {
         const pct = Math.round(accuracy() * 100);
-        roundRect(620, 678, 755, 54, 13); ctx.fillStyle = "rgba(7,29,44,.8)"; ctx.fill();
-        ctx.strokeStyle = "rgba(121,205,220,.17)"; ctx.stroke();
+        roundRect(620, 678, 755, 54, 13); ctx.fillStyle = "rgba(17,21,43,.9)"; ctx.fill();
+        ctx.strokeStyle = "rgba(181,156,230,.22)"; ctx.stroke();
         text(level === 1 ? "RESTORE THE LUMEN STAR" : "THREAD THE NARROWS", 643, 701, 10, "#8fb9c6", 700);
         text(level === 2 ? "Quiet strokes evade sentries. Watch the moving tide." : "Trace at least 92% of the outline to complete the glyph.", 643, 718, 11, "#bedce2");
         roundRect(1244, 697, 105, 8, 4); ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fill();
-        roundRect(1244, 697, 105 * pct / 100, 8, 4); ctx.fillStyle = "#59ead0"; ctx.fill();
-        text(pct + "%", 1360, 705, 11, "#a2efe0", 700);
+        roundRect(1244, 697, 105 * pct / 100, 8, 4); ctx.fillStyle = "#b58cff"; ctx.fill();
+        text(pct + "%", 1360, 705, 11, "#d1baff", 700);
       }
       function drawOverlay() {
         if (wonOne && level === 1) {
           ctx.fillStyle = "rgba(4,17,28,.76)"; ctx.fillRect(0, 0, W, H);
           roundRect(390, 236, 660, 300, 22); ctx.fillStyle = "rgba(9,42,56,.97)"; ctx.fill();
-          ctx.strokeStyle = "rgba(87,238,211,.46)"; ctx.lineWidth = 1.4; ctx.stroke();
+          ctx.strokeStyle = "rgba(181,140,255,.56)"; ctx.lineWidth = 1.4; ctx.stroke();
           text("✦", 720, 302, 34, "#e6ff99", 700, "center");
           text("A light returns to the reef", 720, 354, 28, "#e8ffff", 700, "center");
           text("The Lumen Star is whole. A new passage is open.", 720, 389, 14, "#a5cbd3", 500, "center");
-          text("Choose Level 02 · The Narrows to continue", 720, 445, 12, "#5ef0d7", 650, "center");
+          text("Choose Level 02 · The Narrows to continue", 720, 445, 12, "#c4a6ff", 650, "center");
           text("Press the level button above when you are ready", 720, 478, 11, "#85aab7", 500, "center");
         } else if (level === 2 && accuracy() >= .92) {
           ctx.fillStyle = "rgba(4,17,28,.76)"; ctx.fillRect(0, 0, W, H);
           roundRect(390, 236, 660, 300, 22); ctx.fillStyle = "rgba(9,42,56,.97)"; ctx.fill();
-          ctx.strokeStyle = "rgba(87,238,211,.46)"; ctx.lineWidth = 1.4; ctx.stroke();
+          ctx.strokeStyle = "rgba(181,140,255,.56)"; ctx.lineWidth = 1.4; ctx.stroke();
           text("✦", 720, 302, 34, "#e6ff99", 700, "center");
           text("The Narrows shine again", 720, 354, 28, "#e8ffff", 700, "center");
           text("You traced the glyph through tide and watchful eyes.", 720, 389, 14, "#a5cbd3", 500, "center");
-          text("The reef is safe. Beautifully done.", 720, 445, 12, "#5ef0d7", 650, "center");
+          text("The reef is safe. Beautifully done.", 720, 445, 12, "#c4a6ff", 650, "center");
         }
       }
       function render(dt) {
