@@ -29,15 +29,16 @@
     <nav class="toolbar" aria-label="Tracing controls">
       <button class="primary" id="startButton">Begin tracing</button>
       <button id="clearButton">Clear wall</button>
+      <button id="restartButton">Restart level</button>
       <button id="scaleDown" aria-label="Reduce pantograph scale">Scale −</button>
       <span class="scale-readout">Magnification <strong id="scaleValue">2.6×</strong></span>
       <button id="scaleUp" aria-label="Enlarge pantograph scale">Scale +</button>
       <span class="toolbar-spacer"></span>
-      <span id="progressText" class="scale-readout">Trace the blueprint to wake the reef</span>
+      <span id="progressText" class="scale-readout" role="status" aria-live="polite">Trace the blueprint to wake the reef</span>
     </nav>
     <div class="help">
       <span><strong>Mouse:</strong> drag the blue node around the miniature blueprint to guide the stylus.</span>
-      <span><strong>Keyboard:</strong> hold <kbd>Space</kbd> + use <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> to draw.</span>
+      <span><strong>Keyboard:</strong> hold <kbd>Space</kbd> + use <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> to draw; hold <kbd>Shift</kbd> for precise movement.</span>
     </div>
   </main>
   <script>
@@ -50,12 +51,19 @@
       const miniCenter = { x: 265, y: 380 };
       const wallCenter = { x: 1000, y: 395 };
       const wall = { x: 620, y: 145, w: 755, h: 495 };
-      const scales = [2.2, 2.6, 3.0];
-      let scaleIndex = 1, level = 1, running = false, wonOne = false;
+      const scales = [1.8, 2.0, 2.2];
+      const stage = document.querySelector(".stage-wrap");
+      const armObstacles = [
+        { x: 405, y: 190, r: 17 },
+        { x: 405, y: 535, r: 17 }
+      ];
+      let scaleIndex = 1, level = 1, running = false, wonOne = false, levelComplete = false;
       let pointerDown = false, keyDrawing = false, noise = 0, alarm = 0, elapsed = 0;
       let handle = { x: miniCenter.x, y: miniCenter.y };
       let strokes = [], currentStroke = null, bubbles = [];
-      let lastMove = 0, gateFlash = 0;
+      let lastMove = 0, gateFlash = 0, impactTimer = 0, failureReason = "";
+      let transitionTarget = null, transitionEnd = 0, currentVector = { x: 0, y: 0 };
+      let audioContext = null;
 
       const star = [];
       for (let i = 0; i < 10; i++) {
@@ -80,6 +88,62 @@
       function wallPoint(p) {
         const s = scales[scaleIndex];
         return { x: wallCenter.x + (p.x - miniCenter.x) * s, y: wallCenter.y + (p.y - miniCenter.y) * s };
+      }
+      function gateY() { return 387 + Math.sin(elapsed / 1150) * 148; }
+      function currentAt(p) {
+        const phase = elapsed / 1000;
+        return {
+          x: Math.sin(phase * .8 + p.y * .012) * 9,
+          y: Math.cos(phase * .63 + p.x * .01) * 6
+        };
+      }
+      function playSound(kind) {
+        const AudioContextType = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextType) return;
+        if (!audioContext) audioContext = new AudioContextType();
+        if (audioContext.state === "suspended") audioContext.resume();
+        const frequencies = { start: 440, win: 660, fail: 145, collision: 210, transition: 520 };
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        const now = audioContext.currentTime;
+        oscillator.type = kind === "fail" || kind === "collision" ? "triangle" : "sine";
+        oscillator.frequency.setValueAtTime(frequencies[kind] || 440, now);
+        if (kind === "win") oscillator.frequency.exponentialRampToValueAtTime(880, now + .22);
+        gain.gain.setValueAtTime(.0001, now);
+        gain.gain.exponentialRampToValueAtTime(.07, now + .025);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + (kind === "fail" ? .42 : .24));
+        oscillator.connect(gain); gain.connect(audioContext.destination);
+        oscillator.start(now); oscillator.stop(now + (kind === "fail" ? .45 : .27));
+      }
+      function failGame(reason, kind = "collision") {
+        if (failureReason || levelComplete) return;
+        failureReason = reason;
+        running = false; currentStroke = null;
+        impactTimer = .32;
+        if (kind === "sentry") { alarm = 4; noise = 100; }
+        playSound(kind === "sentry" ? "fail" : "collision");
+        stage.classList.remove("impact");
+        void stage.offsetWidth;
+        stage.classList.add("impact");
+      }
+      function finishLevel() {
+        if (levelComplete || failureReason) return;
+        levelComplete = true; running = false; currentStroke = null;
+        if (level === 1) wonOne = true;
+        playSound("win");
+      }
+      function resetLevel() {
+        running = false; levelComplete = false; failureReason = "";
+        pointerDown = false; keyDrawing = false; currentStroke = null;
+        handle = { ...miniCenter }; strokes = []; noise = 0; alarm = 0; impactTimer = 0;
+      }
+      function transitionTo(nextLevel) {
+        if (transitionTarget !== null || (nextLevel === 2 && !wonOne) || nextLevel === level) return;
+        transitionTarget = nextLevel;
+        transitionEnd = performance.now() + 340;
+        running = false; currentStroke = null;
+        stage.classList.add("transitioning");
+        playSound("transition");
       }
       function path(points, close = false) {
         ctx.beginPath();
@@ -161,6 +225,25 @@
         const first = star[0];
         ctx.beginPath(); ctx.arc(first.x, first.y, 5, 0, Math.PI * 2); ctx.fillStyle = "#e4ff83"; glow("#e4ff83", 12); ctx.fill(); noGlow();
         text("START", first.x + 12, first.y - 7, 9, "#e4ff83", 700);
+        if (level === 2) {
+          for (const obstacle of armObstacles) {
+            ctx.beginPath(); ctx.arc(obstacle.x, obstacle.y, obstacle.r, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(211,132,188,.18)"; ctx.fill();
+            ctx.strokeStyle = "rgba(224,166,224,.8)"; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.beginPath(); ctx.arc(obstacle.x - 4, obstacle.y - 4, 3, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(255,221,248,.65)"; ctx.fill();
+          }
+          const flow = currentAt(handle);
+          const flowLength = Math.hypot(flow.x, flow.y) || 1;
+          const fx = flow.x / flowLength, fy = flow.y / flowLength;
+          ctx.strokeStyle = "rgba(104,233,227,.72)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(360, 180); ctx.lineTo(360 + fx * 27, 180 + fy * 27); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(360 + fx * 27, 180 + fy * 27);
+          ctx.lineTo(354 + fx * 27 - fy * 5, 180 + fy * 27 + fx * 5);
+          ctx.lineTo(366 + fx * 27 - fy * 5, 180 + fy * 27 + fx * 5); ctx.closePath();
+          ctx.fillStyle = "#68e9e3"; ctx.fill();
+          text("CURRENT", 383, 184, 9, "#8dece5", 700);
+        }
         // Moving handle
         ctx.beginPath(); ctx.arc(handle.x, handle.y, 17, 0, Math.PI * 2);
         ctx.fillStyle = "rgba(104,233,227,.17)"; ctx.fill(); ctx.strokeStyle = "#7dece6"; ctx.lineWidth = 2; glow("#68e9e3", 14); ctx.stroke(); noGlow();
@@ -218,7 +301,7 @@
         if (level === 2) drawSentries();
       }
       function drawTideGate() {
-        const y = 387 + Math.sin(elapsed / 1150) * 148;
+        const y = gateY();
         const active = alarm <= 0;
         ctx.fillStyle = active ? "rgba(220,139,92,.13)" : "rgba(255,82,91,.2)";
         ctx.fillRect(wall.x + 7, y - 10, wall.w - 14, 20);
@@ -245,7 +328,7 @@
           ctx.fillStyle = "#062537"; ctx.beginPath(); ctx.arc(6, -2, 2.3, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         });
-        text(alerting ? "SENTRY ALERT" : "SOUND SENTRIES", 1397, 190, 9, alerting ? "#ff8c91" : "#72bac9", 700, "right");
+        text(alerting ? "SENTRY ALERT" : "SENTRY: CLEAR", 1397, 190, 9, alerting ? "#ff8c91" : "#72bac9", 700, "right");
         // Noise meter
         roundRect(1291, 205, 104, 7, 4); ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fill();
         roundRect(1291, 205, 104 * Math.min(noise / 100, 1), 7, 4); ctx.fillStyle = alerting ? "#ff6370" : "#68e9e3"; ctx.fill();
@@ -267,8 +350,8 @@
       function sampleExpected() {
         const samples = [];
         for (let i = 0; i < star.length - 1; i++) {
-          for (let j = 0; j < 10; j++) {
-            const a = star[i], b = star[i + 1], t = j / 10;
+          for (let j = 0; j < 20; j++) {
+            const a = star[i], b = star[i + 1], t = j / 20;
             samples.push(wallPoint({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }));
           }
         }
@@ -286,7 +369,7 @@
         const samples = sampleExpected();
         let hit = 0;
         for (const p of samples) {
-          if (lineSegments.some(([a,b]) => distToSegment(p,a,b) < 15)) hit++;
+          if (lineSegments.some(([a,b]) => distToSegment(p,a,b) < 14)) hit++;
         }
         return hit / samples.length;
       }
@@ -296,27 +379,41 @@
         $("levelOne").classList.toggle("active", level === 1);
         $("levelTwo").classList.toggle("active", level === 2);
         $("levelTwo").disabled = !wonOne;
-        $("startButton").textContent = level === 2 && alarm > 0 ? "Sentry searching…" : (running ? "Tracing…" : "Begin tracing");
-        $("startButton").disabled = level === 2 && alarm > 0;
+        $("startButton").textContent = failureReason ? "Tracing stopped" : (levelComplete ? "Glyph complete" : (running ? "Tracing…" : "Begin tracing"));
+        $("startButton").disabled = !!failureReason || levelComplete || transitionTarget !== null;
         const pct = Math.round(accuracy() * 100);
-        $("progressText").textContent = wonOne && level === 1 ? "Level complete · The Narrows unlocked" :
-          level === 2 && accuracy() >= .92 ? "Excellent work · The reef is restored" :
-          running ? `Wall coverage ${pct}%${level === 2 ? ` · Noise ${Math.round(noise)}%` : ""}` : "Trace the blueprint to wake the reef";
+        $("progressText").textContent = failureReason ? failureReason :
+          levelComplete ? (level === 1 ? "Level complete · The Narrows unlocked" : "The reef is restored · Level complete") :
+          running ? `Level ${String(level).padStart(2, "0")} · Wall coverage ${pct}%${level === 2 ? ` · Sentry ${alarm > 0 ? "alert" : "clear"} · Noise ${Math.round(noise)}%` : ""}` :
+          "Trace the blueprint to wake the reef";
         $("scaleDown").disabled = scaleIndex === 0;
         $("scaleUp").disabled = scaleIndex === scales.length - 1;
+        $("restartButton").disabled = transitionTarget !== null;
       }
       function drawStatus() {
         const pct = Math.round(accuracy() * 100);
         roundRect(620, 678, 755, 54, 13); ctx.fillStyle = "rgba(17,21,43,.9)"; ctx.fill();
         ctx.strokeStyle = "rgba(181,156,230,.22)"; ctx.stroke();
         text(level === 1 ? "RESTORE THE LUMEN STAR" : "THREAD THE NARROWS", 643, 701, 10, "#8fb9c6", 700);
-        text(level === 2 ? "Quiet strokes evade sentries. Watch the moving tide." : "Trace at least 92% of the outline to complete the glyph.", 643, 718, 11, "#bedce2");
+        const detail = level === 2
+          ? `Current ${Math.round(Math.hypot(currentVector.x, currentVector.y))}% · Sentry ${alarm > 0 ? "searching" : "clear"} · Avoid arm rocks and moving tide.`
+          : "Trace at least 92% of the outline to complete the glyph.";
+        text(detail, 643, 718, 11, "#bedce2");
         roundRect(1244, 697, 105, 8, 4); ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fill();
         roundRect(1244, 697, 105 * pct / 100, 8, 4); ctx.fillStyle = "#b58cff"; ctx.fill();
         text(pct + "%", 1360, 705, 11, "#d1baff", 700);
       }
       function drawOverlay() {
-        if (wonOne && level === 1) {
+        if (failureReason) {
+          ctx.fillStyle = "rgba(13,5,20,.78)"; ctx.fillRect(0, 0, W, H);
+          roundRect(390, 236, 660, 300, 22); ctx.fillStyle = "rgba(43,18,42,.98)"; ctx.fill();
+          ctx.strokeStyle = "rgba(255,111,145,.7)"; ctx.lineWidth = 1.6; ctx.stroke();
+          text("!", 720, 302, 36, "#ff8b9f", 750, "center");
+          text(level === 2 && alarm > 0 ? "The sentries found you" : "The mechanism stalled", 720, 354, 28, "#fff0f4", 700, "center");
+          text(failureReason, 720, 389, 14, "#ddb8c9", 500, "center");
+          text("Restart the level to try again", 720, 445, 13, "#ffc1d0", 650, "center");
+          text("Tip: watch the tide and guide the arms around the reef.", 720, 478, 11, "#b995a9", 500, "center");
+        } else if (levelComplete && level === 1) {
           ctx.fillStyle = "rgba(4,17,28,.76)"; ctx.fillRect(0, 0, W, H);
           roundRect(390, 236, 660, 300, 22); ctx.fillStyle = "rgba(9,42,56,.97)"; ctx.fill();
           ctx.strokeStyle = "rgba(181,140,255,.56)"; ctx.lineWidth = 1.4; ctx.stroke();
@@ -325,7 +422,7 @@
           text("The Lumen Star is whole. A new passage is open.", 720, 389, 14, "#a5cbd3", 500, "center");
           text("Choose Level 02 · The Narrows to continue", 720, 445, 12, "#c4a6ff", 650, "center");
           text("Press the level button above when you are ready", 720, 478, 11, "#85aab7", 500, "center");
-        } else if (level === 2 && accuracy() >= .92) {
+        } else if (levelComplete && level === 2) {
           ctx.fillStyle = "rgba(4,17,28,.76)"; ctx.fillRect(0, 0, W, H);
           roundRect(390, 236, 660, 300, 22); ctx.fillStyle = "rgba(9,42,56,.97)"; ctx.fill();
           ctx.strokeStyle = "rgba(181,140,255,.56)"; ctx.lineWidth = 1.4; ctx.stroke();
@@ -336,7 +433,20 @@
         }
       }
       function render(dt) {
-        elapsed += dt * 1000; noise = Math.max(0, noise - dt * 16); alarm = Math.max(0, alarm - dt); gateFlash = Math.max(0, gateFlash - dt);
+        elapsed += dt * 1000;
+        noise = Math.max(0, noise - dt * 16);
+        alarm = failureReason && level === 2 ? alarm : Math.max(0, alarm - dt);
+        gateFlash = Math.max(0, gateFlash - dt);
+        impactTimer = Math.max(0, impactTimer - dt);
+        if (transitionTarget !== null && performance.now() >= transitionEnd) {
+          level = transitionTarget; transitionTarget = null;
+          stage.classList.remove("transitioning");
+          resetLevel();
+        }
+        currentVector = level === 2 ? currentAt(handle) : { x: 0, y: 0 };
+        if (level === 2 && running && (pointerDown || keyDrawing) && !failureReason) {
+          moveHandle(handle.x + currentVector.x * dt, handle.y + currentVector.y * dt, "current");
+        }
         background(dt);
         drawBlueprint();
         drawWall();

@@ -42,6 +42,14 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .stage-wrap {
   position: relative; overflow: hidden; border: 1px solid rgba(181, 140, 255, .25);
   border-radius: 18px; background: #11152b; box-shadow: 0 24px 70px rgba(0,0,0,.32), 0 0 45px rgba(137,91,216,.12);
+  transition: opacity .32s ease, filter .32s ease;
+}
+.stage-wrap.transitioning { opacity: .25; filter: saturate(.55) blur(1px); }
+.stage-wrap.impact { animation: impact .28s ease-out; }
+@keyframes impact {
+  25% { transform: translateX(-4px); border-color: rgba(255, 104, 134, .9); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
 }
 canvas { display: block; width: 100%; aspect-ratio: 1440 / 780; touch-action: none; }
 .toolbar {
@@ -55,6 +63,8 @@ canvas { display: block; width: 100%; aspect-ratio: 1440 / 780; touch-action: no
   transition: transform .15s, background .15s, border-color .15s;
 }
 .toolbar button:hover:not(:disabled) { transform: translateY(-1px); border-color: rgba(181,140,255,.65); background: rgba(181,140,255,.12); }
+.toolbar #restartButton { border-color: rgba(255, 155, 176, .3); color: #ffc1d0; }
+.toolbar #restartButton:hover:not(:disabled) { border-color: rgba(255, 155, 176, .75); background: rgba(255, 115, 150, .12); }
 .toolbar .primary { color: #201137; border-color: transparent; background: linear-gradient(120deg, #b58cff, #83e9e4); font-weight: 750; }
 .toolbar .primary:hover:not(:disabled) { background: linear-gradient(120deg, #c7a8ff, #a5f5ee); }
 .scale-readout { padding: 0 8px; color: var(--muted); font-variant-numeric: tabular-nums; }
